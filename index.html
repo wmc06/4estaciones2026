@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>4 Estaciones — Punta y Tacón | Programa Cultural</title>
+    <!-- Open Graph para compartir enlace por WhatsApp y redes sociales -->
+    <meta property="og:title" content="4 Estaciones — Punta y Tacón | Programa Cultural">
+    <meta property="og:description" content="Programa digital interactivo del acto cultural de danza 4 Estaciones, presentado por Punta y Tacón by Rachel Escalona.">
+    <meta property="og:image" content="img/1-portada.jpeg">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#fce7f3">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tipografía editorial elegante + lectura limpia en móvil -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Configuración de fuentes base */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-editorial {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        /* Fondos ambientales por estación con transición suave */
+        .bg-theme-0 { background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 35%, #fef3c7 70%, #ffedd5 100%); }
+        .bg-theme-1 { background: linear-gradient(135deg, #f3e8ff 0%, #ede9fe 50%, #fef3c7 100%); }
+        .bg-theme-2 { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 50%, #fff1f2 100%); }
+        .bg-theme-3 { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 45%, #ccfbf1 100%); }
+        .bg-theme-4 { background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 45%, #fecaca 100%); }
+        .bg-theme-5 { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #dbeafe 100%); }
+        .bg-theme-6 { background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 40%, #f3e8ff 80%, #fef3c7 100%); }
+
+        /* Escenario 3D para efecto revista */
+        .magazine-stage {
+            perspective: 1600px;
+        }
+
+        .page-card {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+            backface-visibility: hidden;
+            transform-origin: center center;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        /* Estados de transición 3D tipo giro de hoja */
+        .page-active {
+            opacity: 1;
+            transform: translateX(0) rotateY(0deg) scale(1);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .page-prev {
+            opacity: 0;
+            transform: translateX(-35%) rotateY(-22deg) scale(0.92);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .page-next {
+            opacity: 0;
+            transform: translateX(35%) rotateY(22deg) scale(0.92);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Efecto de brillo sutil en el lomo izquierdo del libro */
+        .book-spine-shadow {
+            background: linear-gradient(90deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.03) 3%, rgba(255,255,255,0.25) 6%, rgba(255,255,255,0) 12%);
+            pointer-events: none;
+        }
+
+        /* Textura sutil de papel acuarela para respaldos */
+        .watercolor-paper {
+            background-image: radial-gradient(rgba(0,0,0,0.025) 1px, transparent 0);
+            background-size: 16px 16px;
+        }
+
+        /* Scrollbar discreto dentro de páginas de texto en pantallas muy pequeñas */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.25);
+            border-radius: 9999px;
+        }
+
+        /* Animación de pista "Desliza" en la portada */
+        @keyframes swipeHint {
+            0%, 100% { transform: translateX(0); opacity: 0.75; }
+            50% { transform: translateX(6px); opacity: 1; }
+        }
+        .animate-swipe-hint {
+            animation: swipeHint 1.8s ease-in-out infinite;
+        }
+
+        /* Canvas de efectos estacionales */
+        #effectsCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col justify-between transition-all duration-700 bg-theme-0 text-slate-800 relative">
+
+    <!-- Capa Canvas para efectos visuales por estación (flores, sol, hojas, lluvia/nieve) -->
+    <canvas id="effectsCanvas"></canvas>
+
+    <!-- BARRA SUPERIOR DISCRETA -->
+    <header class="relative z-50 w-full max-w-2xl mx-auto px-3 pt-3 pb-1 flex items-center justify-between gap-2">
+        <!-- Indicador de página y título corto -->
+        <div class="flex items-center gap-2 bg-white/75 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm border border-white/60">
+            <span id="pageBadge" class="text-xs font-semibold tracking-wider text-slate-700">1 / 7</span>
+            <span class="text-slate-300">|</span>
+            <span id="sectionLabel" class="text-xs font-medium text-slate-600 truncate max-w-[120px] sm:max-w-[200px]">Portada</span>
+        </div>
+
+        <!-- Controles: Cargar láminas (modo prueba), Efectos, Zoom -->
+        <div class="flex items-center gap-1.5">
+            <button id="btnUploadModal" type="button" title="Probar con tus imágenes JPG/PNG"
+                class="hidden items-center gap-1.5 bg-white/80 hover:bg-white active:scale-95 backdrop-blur-md px-2.5 py-1.5 rounded-full shadow-sm border border-white/70 text-xs font-medium text-slate-700 transition">
+                <span>📷</span>
+                <span class="hidden sm:inline">Cargar láminas</span>
+            </button>
+
+            <button id="btnToggleEffects" type="button" title="Activar o pausar efectos visuales"
+                class="flex items-center justify-center w-9 h-9 bg-white/80 hover:bg-white active:scale-95 backdrop-blur-md rounded-full shadow-sm border border-white/70 text-sm transition"
+                aria-label="Activar o pausar efectos">
+                ✨
+            </button>
+
+            <button id="btnZoom" type="button" title="Ampliar vista / Pantalla completa"
+                class="flex items-center justify-center w-9 h-9 bg-white/80 hover:bg-white active:scale-95 backdrop-blur-md rounded-full shadow-sm border border-white/70 text-slate-700 transition"
+                aria-label="Ampliar página">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ESCENARIO PRINCIPAL DE LA REVISTA -->
+    <main class="relative z-30 flex-1 w-full flex items-center justify-center px-3 py-2 overflow-hidden">
+        <!-- Botón Anterior (Desktop / Tablet) -->
+        <button id="btnPrev" type="button" aria-label="Página anterior"
+            class="hidden sm:flex items-center justify-center w-11 h-11 mr-3 rounded-full bg-white/75 hover:bg-white active:scale-95 backdrop-blur-md shadow-md border border-white/70 text-slate-700 transition disabled:opacity-30 disabled:pointer-events-none z-40">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+        </button>
+
+        <!-- Contenedor de proporción 3:4 (ideal para láminas verticales / A4 en móvil) -->
+        <div id="magazineContainer" class="magazine-stage relative w-full max-w-[440px] h-full max-h-[76dvh] aspect-[3/4] flex items-center justify-center touch-pan-y">
+            <!-- Las 7 páginas se renderizan aquí dinámicamente -->
+        </div>
+
+        <!-- Botón Siguiente (Desktop / Tablet) -->
+        <button id="btnNext" type="button" aria-label="Página siguiente"
+            class="hidden sm:flex items-center justify-center w-11 h-11 ml-3 rounded-full bg-white/75 hover:bg-white active:scale-95 backdrop-blur-md shadow-md border border-white/70 text-slate-700 transition disabled:opacity-30 disabled:pointer-events-none z-40">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+
+        <!-- Botones flotantes sutiles en móvil para quien prefiera tocar en vez de deslizar -->
+        <button id="btnPrevMobile" type="button" aria-label="Anterior"
+            class="sm:hidden absolute left-1.5 top-1/2 -translate-y-1/2 z-40 w-8 h-12 flex items-center justify-center rounded-full bg-white/55 active:bg-white/90 backdrop-blur-sm text-slate-700 shadow-sm transition disabled:opacity-0 disabled:pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+        </button>
+        <button id="btnNextMobile" type="button" aria-label="Siguiente"
+            class="sm:hidden absolute right-1.5 top-1/2 -translate-y-1/2 z-40 w-8 h-12 flex items-center justify-center rounded-full bg-white/55 active:bg-white/90 backdrop-blur-sm text-slate-700 shadow-sm transition disabled:opacity-0 disabled:pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+    </main>
+
+    <!-- BARRA INFERIOR DE ACCESO RÁPIDO POR SECCIÓN -->
+    <nav class="relative z-50 w-full max-w-xl mx-auto px-2 pb-3 pt-1">
+        <div id="navBar" class="bg-white/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/70 p-1.5 flex items-center justify-between gap-1 overflow-x-auto">
+            <!-- Botones generados dinámicamente -->
+        </div>
+    </nav>
+
+    <!-- MODAL DE ZOOM / LECTURA AMPLIADA -->
+    <div id="zoomModal" class="fixed inset-0 z-[70] hidden bg-slate-950/85 backdrop-blur-md flex-col items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-3xl flex justify-between items-center mb-3 text-white">
+            <span id="zoomTitle" class="text-sm font-medium tracking-wide opacity-90">Vista ampliada</span>
+            <button id="btnCloseZoom" type="button" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
+                ✕ Cerrar
+            </button>
+        </div>
+        <div id="zoomContent" class="w-full max-w-2xl max-h-[82dvh] overflow-auto rounded-2xl shadow-2xl bg-white flex items-center justify-center">
+            <!-- Clon de la página activa o imagen ampliada -->
+        </div>
+    </div>
+
+    <!-- MODAL DE PRUEBA DE IMÁGENES EN VIVO -->
+    <div id="uploadModal" class="fixed inset-0 z-[80] hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-editorial text-xl font-bold text-slate-800">Probar tus láminas originales</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Selecciona tus archivos JPG o PNG para verlos en vivo con los efectos.</p>
+                </div>
+                <button id="btnCloseUpload" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+            <div id="uploadList" class="p-4 overflow-y-auto space-y-2.5 custom-scroll">
+                <!-- Inputs por cada página generados por JS -->
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button id="btnResetUploads" type="button" class="text-xs font-medium text-rose-600 hover:underline">
+                    Restaurar vista de respaldo
+                </button>
+                <button id="btnDoneUpload" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+                    Listo, ver revista
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST DISCRETA (SIN ALERT) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900/85 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg backdrop-blur-md">
+    </div>
+
+    <script>
+        /* =========================================================================
+           CONFIGURACIÓN PRINCIPAL (LISTA PARA GITHUB PAGES)
+           En `false` oculta el botón de carga local a los invitados.
+           Cámbialo a `true` solo si quieres probar archivos locales en tu navegador.
+           ========================================================================= */
+        const MODO_PRUEBA_IMAGENES = false;
+
+        /* =========================================================================
+           DATOS DE LAS 7 PÁGINAS (EN ORDEN EXACTO)
+           Portada en .jpg y el resto de láminas en .png dentro de `img/`.
+           Si una imagen no se encuentra, se muestra el diseño editorial de respaldo.
+           ========================================================================= */
+        const PAGES = [
+            {
+                id: 'portada',
+                title: 'Portada',
+                shortLabel: 'Portada',
+                icon: '📖',
+                imgPath: 'img/1-portada.jpeg',
+                themeClass: 'bg-theme-0',
+                effect: 'magic',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col items-center justify-between p-6 sm:p-8 watercolor-paper overflow-hidden bg-white">
+                        <!-- 4 Cuadrantes acuarela decorativos -->
+                        <div class="absolute inset-0 pointer-events-none opacity-75">
+                            <div class="absolute -top-10 -left-10 w-56 h-56 rounded-full bg-pink-200/70 blur-2xl"></div>
+                            <div class="absolute -top-10 -right-10 w-56 h-56 rounded-full bg-teal-200/60 blur-2xl"></div>
+                            <div class="absolute -bottom-10 -left-10 w-56 h-56 rounded-full bg-orange-200/70 blur-2xl"></div>
+                            <div class="absolute -bottom-10 -right-10 w-56 h-56 rounded-full bg-sky-200/70 blur-2xl"></div>
+                        </div>
+
+                        <div class="relative z-10 text-center mt-2">
+                            <span class="inline-block px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 text-[10px] uppercase tracking-[0.22em] text-slate-500 font-semibold shadow-sm">
+                                Programa Cultural
+                            </span>
+                        </div>
+
+                        <!-- Arte central 4 estaciones en rombo -->
+                        <div class="relative z-10 flex flex-col items-center my-auto">
+                            <div class="font-editorial text-6xl sm:text-7xl font-bold text-slate-800 leading-none tracking-tight">4</div>
+                            <h1 class="font-editorial text-3xl sm:text-4xl font-semibold tracking-[0.18em] text-slate-800 mt-1 text-center">
+                                ESTACIONES
+                            </h1>
+
+                            <div class="mt-6 grid grid-cols-2 gap-2.5 p-2.5 bg-white/75 backdrop-blur-sm rounded-2xl shadow-md border border-white">
+                                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-gradient-to-br from-pink-100 to-rose-200 flex flex-col items-center justify-center p-2 text-center">
+                                    <span class="text-2xl">🌸</span>
+                                    <span class="font-editorial text-xs font-bold text-rose-800 mt-1">Primavera</span>
+                                </div>
+                                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-gradient-to-br from-amber-100 to-emerald-200 flex flex-col items-center justify-center p-2 text-center">
+                                    <span class="text-2xl">☀️</span>
+                                    <span class="font-editorial text-xs font-bold text-emerald-900 mt-1">Verano</span>
+                                </div>
+                                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-gradient-to-br from-orange-100 to-red-200 flex flex-col items-center justify-center p-2 text-center">
+                                    <span class="text-2xl">🍂</span>
+                                    <span class="font-editorial text-xs font-bold text-red-900 mt-1">Otoño</span>
+                                </div>
+                                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-gradient-to-br from-sky-100 to-blue-200 flex flex-col items-center justify-center p-2 text-center">
+                                    <span class="text-2xl">❄️</span>
+                                    <span class="font-editorial text-xs font-bold text-blue-900 mt-1">Invierno</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pie de portada + pista deslizar -->
+                        <div class="relative z-10 text-center w-full">
+                            <div class="inline-block px-4 py-1.5 rounded-full bg-purple-50/90 border border-purple-200/70 shadow-sm">
+                                <p class="font-editorial text-lg font-bold text-purple-950 leading-tight">Punta y Tacón</p>
+                                <p class="text-[10px] tracking-[0.16em] uppercase text-purple-700 font-medium">by Rachel Escalona</p>
+                            </div>
+                            <div class="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium animate-swipe-hint">
+                                <span>Desliza para abrir el programa</span>
+                                <span>→</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'historia',
+                title: 'Historia de las 4 Estaciones',
+                shortLabel: 'Historia',
+                icon: '✨',
+                imgPath: 'img/2-historia.png',
+                themeClass: 'bg-theme-1',
+                effect: 'story',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-6 sm:p-8 watercolor-paper bg-gradient-to-b from-purple-50/90 via-white to-amber-50/80 overflow-y-auto custom-scroll">
+                        <div class="text-center mb-4">
+                            <span class="text-[10px] uppercase tracking-[0.22em] text-purple-600 font-semibold">Leyenda e Inspiración</span>
+                            <h2 class="font-editorial text-2xl sm:text-3xl font-bold text-purple-800 leading-tight mt-1">
+                                HISTORIA DE LAS<br>4 ESTACIONES
+                            </h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-purple-400 to-transparent mx-auto mt-2.5"></div>
+                        </div>
+
+                        <div class="space-y-3.5 text-[13px] sm:text-sm leading-relaxed text-slate-700 my-auto bg-white/70 backdrop-blur-sm p-4 sm:p-5 rounded-2xl border border-purple-100/80 shadow-sm">
+                            <p>Al principio de los tiempos, la Tierra vivía en una primavera eterna, gracias al amor entre Deméter, diosa de la cosecha, y su hija Perséfone.</p>
+                            <p>Pero un día, Hades, señor del inframundo, raptó a Perséfone y la llevó a las sombras. Desconsolada, Deméter dejó de alimentar la Tierra, las flores murieron y el frío dio origen al primer invierno.</p>
+                            <p>Gracias a la intervención de Zeus, Perséfone pudo regresar seis meses al año junto a su madre, trayendo consigo la alegría de la primavera y el verano. Al partir nuevamente al inframundo, llegaban el otoño y el invierno, recordando la tristeza de su separación.</p>
+                            <p class="font-medium text-purple-950 border-l-2 border-purple-400 pl-3">Hoy, esta leyenda nos invita a mirar nuestra propia realidad. La Madre Tierra también sufre, y el cambio climático es el grito de auxilio de una naturaleza que necesita nuestro cuidado.</p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'primavera',
+                title: 'Primavera',
+                shortLabel: 'Primavera',
+                icon: '🌸',
+                imgPath: 'img/3-primavera.png',
+                themeClass: 'bg-theme-2',
+                effect: 'spring',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-5 sm:p-7 watercolor-paper bg-gradient-to-b from-pink-50 via-rose-50/60 to-white overflow-y-auto custom-scroll">
+                        <div class="text-center mb-4">
+                            <span class="text-2xl">🌸</span>
+                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-pink-700 tracking-wide">PRIMAVERA</h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-pink-400 to-transparent mx-auto mt-1.5"></div>
+                        </div>
+
+                        <div class="space-y-3 my-auto">
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-pink-100 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-pink-900">Coreografía: Amor de Primavera</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Intérpretes: Odell y Techy · Academia Impacto</p>
+                                <p class="text-xs text-slate-500">Coreógrafo: Odell Carrillo</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-pink-100 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-pink-900">Cielo de Primavera</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Flamenco Intermedio</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">🥈 Premiada Stage Dance</span>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-pink-100 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-pink-900">Florece</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Ballet Kids II</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Irina Voronova</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-pink-100 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-pink-900">Coreografía: Arcoíris</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Flamenco Avanzado</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-semibold">🥇 Premiada All Dance</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'verano',
+                title: 'Verano',
+                shortLabel: 'Verano',
+                icon: '☀️',
+                imgPath: 'img/4-verano.png',
+                themeClass: 'bg-theme-3',
+                effect: 'summer',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-5 sm:p-7 watercolor-paper bg-gradient-to-b from-amber-50 via-yellow-50/60 to-emerald-50/70 overflow-y-auto custom-scroll">
+                        <div class="text-center mb-3">
+                            <span class="text-2xl">☀️</span>
+                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-emerald-700 tracking-wide">VERANO</h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto mt-1.5"></div>
+                        </div>
+
+                        <div class="space-y-2.5 my-auto">
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-emerald-950">Coreografía: Danzón de Verano</h3>
+                                <p class="text-xs text-slate-600">Grupo: Ballet Kids I · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-semibold">🥇 Premiada Open Dance Fest</span>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-emerald-950">Coreografía: Ruy Señor</h3>
+                                <p class="text-xs text-slate-600">Grupo: Danza Española Avanzado</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Rachel Escalona</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-emerald-950">Coreografía: Danza Demeter</h3>
+                                <p class="text-xs text-slate-600">Intérprete y Coreógrafa: Rachel Escalona</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-emerald-950">Coreografía: Alegre Balalaika</h3>
+                                <p class="text-xs text-slate-600">Grupo: Danza Rusa · Coreógrafa: Elena Lipgart</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-emerald-950">Coreografía: In Fire</h3>
+                                <p class="text-xs text-slate-600">Grupo: Hip Hop Kids · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200/70 text-[11px] font-semibold">🥉 Premiada All Dance</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'otono',
+                title: 'Otoño',
+                shortLabel: 'Otoño',
+                icon: '🍂',
+                imgPath: 'img/5-otono.png',
+                themeClass: 'bg-theme-4',
+                effect: 'autumn',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-5 sm:p-7 watercolor-paper bg-gradient-to-b from-orange-50 via-amber-50/70 to-red-50/70 overflow-y-auto custom-scroll">
+                        <div class="text-center mb-4">
+                            <span class="text-2xl">🍂</span>
+                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-red-800 tracking-wide">OTOÑO</h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-orange-500 to-transparent mx-auto mt-1.5"></div>
+                        </div>
+
+                        <div class="space-y-3 my-auto">
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-orange-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-red-950">Coreografía: Hojas de Otoño</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Todas las Flamencas</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Rachel Escalona</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-orange-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-red-950">Coreografía: Lovely</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Intérpretes: Odell y Allison · Academia Impacto</p>
+                                <p class="text-xs text-slate-500">Coreógrafo: Odell Carrillo</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-orange-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-red-950">Coreografía: Raíces de Otoño</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Flamenco Avanzado · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-semibold">🥇 Premiada Stage Dance</span>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-orange-200/70 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-red-950">Coreografía: Ecos de una Estación</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Grupo: Flamenco Principiante · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-semibold">🥇 Premiada Stage Dance</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'invierno',
+                title: 'Invierno',
+                shortLabel: 'Invierno',
+                icon: '❄️',
+                imgPath: 'img/6-invierno.png',
+                themeClass: 'bg-theme-5',
+                effect: 'winter',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-5 sm:p-7 watercolor-paper bg-gradient-to-b from-sky-50 via-blue-50/70 to-white overflow-y-auto custom-scroll">
+                        <div class="text-center mb-3">
+                            <span class="text-2xl">❄️</span>
+                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-blue-900 tracking-wide">INVIERNO</h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-sky-500 to-transparent mx-auto mt-1.5"></div>
+                        </div>
+
+                        <div class="space-y-2.5 my-auto">
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-sky-200/80 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-blue-950">Coreografía: Bang Bang, The Rain!</h3>
+                                <p class="text-xs text-slate-600">Grupo: Jazz Kids · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200/70 text-[11px] font-semibold">🥉 Premiada Open Dance Fest</span>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-sky-200/80 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-blue-950">Coreografía: Aire de Huelva</h3>
+                                <p class="text-xs text-slate-600">Grupo: Danza Española Principiante</p>
+                                <p class="text-xs text-slate-500">Coreógrafa: Rachel Escalona</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-sky-200/80 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-blue-950">Coreografía: Lunares de Invierno</h3>
+                                <p class="text-xs text-slate-600">Grupo: Flamenco Kids · Coreógrafa: Rachel Escalona</p>
+                                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-semibold">🥇 Premiada Stage Dance</span>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-sky-200/80 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-blue-950">Coreografía: Bachata de Invierno</h3>
+                                <p class="text-xs text-slate-600">Academia Impacto · Coreógrafo: Odell Carrillo</p>
+                            </div>
+
+                            <div class="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-sky-200/80 shadow-sm">
+                                <h3 class="font-editorial text-base font-bold text-blue-950">Coreografía: Vals de los Copos de Nieve</h3>
+                                <p class="text-xs text-slate-600">Grupo: Ballet Adultos · Coreógrafa: Rachel Escalona</p>
+                                <p class="text-[11px] italic text-blue-800/80 mt-0.5">Inspirada en El Cascanueces, de George Balanchine | New York City Ballet</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 'creditos',
+                title: 'Créditos',
+                shortLabel: 'Créditos',
+                icon: '🎭',
+                imgPath: 'img/7-creditos.png',
+                themeClass: 'bg-theme-6',
+                effect: 'magic',
+                renderFallback: () => `
+                    <div class="relative w-full h-full flex flex-col p-6 sm:p-7 watercolor-paper bg-gradient-to-br from-pink-50/80 via-white to-sky-50/80 overflow-y-auto custom-scroll">
+                        <div class="text-center mb-4">
+                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-slate-800 tracking-widest">CRÉDITOS</h2>
+                            <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-slate-400 to-transparent mx-auto mt-1.5"></div>
+                        </div>
+
+                        <div class="space-y-2.5 text-center text-xs sm:text-[13px] my-auto bg-white/75 backdrop-blur-sm p-4 rounded-2xl border border-slate-100 shadow-sm">
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Dirección y Producción General</p>
+                                <p class="font-semibold text-slate-800">Rachel Escalona Plá</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Elenco Artístico</p>
+                                <p class="font-semibold text-slate-800">Estudiantes de Punta y Tacón</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Invitados</p>
+                                <p class="font-semibold text-slate-800">Academia Impacto</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Profesores</p>
+                                <p class="font-semibold text-slate-800">Rachel Escalona, Irina Veronova, Odell Carrillo</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Coreógrafos</p>
+                                <p class="font-semibold text-slate-800">Rachel Escalona, Odell Carrillo, Irina Veronova, Elena Lipgart</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Asistente Producción y Voz</p>
+                                <p class="font-semibold text-slate-800">Silvia Arce</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Poemas</p>
+                                <p class="font-semibold text-slate-800">Rafael Alberti</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Asistente de Programa</p>
+                                <p class="font-semibold text-slate-800">Elke Bruns</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Asistente Backstage</p>
+                                <p class="font-semibold text-slate-800">María Teresa Osorio</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        /* =========================================================================
+           ESTADO DE LA APLICACIÓN
+           ========================================================================= */
+        let currentPage = 0;
+        let effectsEnabled = true;
+        const customImages = {}; // Guarda URLs temporales si el usuario carga láminas en vivo
+
+        // Referencias DOM
+        const magazineContainer = document.getElementById('magazineContainer');
+        const navBar = document.getElementById('navBar');
+        const pageBadge = document.getElementById('pageBadge');
+        const sectionLabel = document.getElementById('sectionLabel');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnPrevMobile = document.getElementById('btnPrevMobile');
+        const btnNextMobile = document.getElementById('btnNextMobile');
+        const btnToggleEffects = document.getElementById('btnToggleEffects');
+        const btnZoom = document.getElementById('btnZoom');
+        const zoomModal = document.getElementById('zoomModal');
+        const zoomContent = document.getElementById('zoomContent');
+        const zoomTitle = document.getElementById('zoomTitle');
+        const btnCloseZoom = document.getElementById('btnCloseZoom');
+        const btnUploadModal = document.getElementById('btnUploadModal');
+        const uploadModal = document.getElementById('uploadModal');
+        const uploadList = document.getElementById('uploadList');
+        const toastEl = document.getElementById('toast');
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toastEl.classList.add('opacity-0'), 2200);
+        }
+
+        /* =========================================================================
+           PRECARGA SILENCIOSA DE LAS 7 IMÁGENES PARA CAMBIO INSTANTÁNEO EN MÓVIL
+           ========================================================================= */
+        const preloadedImages = [];
+        function preloadImages() {
+            PAGES.forEach((page) => {
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = page.imgPath;
+                preloadedImages.push(img);
+            });
+        }
+
+        /* =========================================================================
+           CONSTRUCCIÓN DE LAS 7 PÁGINAS Y BARRA INFERIOR
+           ========================================================================= */
+        function buildMagazine() {
+            magazineContainer.innerHTML = '';
+            navBar.innerHTML = '';
+
+            PAGES.forEach((page, index) => {
+                // 1. Crear tarjeta de página
+                const card = document.createElement('article');
+                card.className = `page-card ${index === 0 ? 'page-active' : 'page-next'}`;
+                card.dataset.index = index;
+
+                // Contenedor de imagen real (si existe en img/ o se sube en modo prueba)
+                const imgWrapper = document.createElement('div');
+                imgWrapper.className = 'w-full h-full relative bg-white hidden items-center justify-center cursor-zoom-in';
+                imgWrapper.id = `img-wrapper-${index}`;
+                imgWrapper.title = 'Toca para ampliar';
+                imgWrapper.addEventListener('click', () => {
+                    if (!wasSwipe && index === currentPage) openZoomModal();
+                });
+
+                const img = document.createElement('img');
+                img.src = customImages[index] || page.imgPath;
+                img.alt = page.title;
+                img.className = 'w-full h-full object-contain bg-white';
+                img.draggable = false;
+
+                // Contenedor de respaldo editorial en acuarela
+                const fallbackWrapper = document.createElement('div');
+                fallbackWrapper.className = 'w-full h-full';
+                fallbackWrapper.id = `fallback-wrapper-${index}`;
+                fallbackWrapper.innerHTML = page.renderFallback();
+
+                // Si la imagen carga correctamente, la mostramos y ocultamos el respaldo
+                img.onload = () => {
+                    imgWrapper.classList.remove('hidden');
+                    imgWrapper.classList.add('flex');
+                    fallbackWrapper.classList.add('hidden');
+                };
+                // Si la imagen no existe aún, mantenemos visible el respaldo elegante
+                img.onerror = () => {
+                    imgWrapper.classList.add('hidden');
+                    imgWrapper.classList.remove('flex');
+                    fallbackWrapper.classList.remove('hidden');
+                };
+
+                imgWrapper.appendChild(img);
+
+                // Sombra sutil de lomo de revista
+                const spine = document.createElement('div');
+                spine.className = 'book-spine-shadow absolute inset-0 z-30';
+
+                card.appendChild(imgWrapper);
+                card.appendChild(fallbackWrapper);
+                card.appendChild(spine);
+
+                // Doble toque o doble clic también abre el zoom en la vista de respaldo
+                card.addEventListener('dblclick', () => {
+                    if (index === currentPage) openZoomModal();
+                });
+
+                magazineContainer.appendChild(card);
+
+                // 2. Botón en barra inferior
+                const navBtn = document.createElement('button');
+                navBtn.type = 'button';
+                navBtn.dataset.index = index;
+                navBtn.className = 'flex-1 min-w-[42px] flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition text-slate-600 hover:bg-slate-100/80';
+                navBtn.innerHTML = `
+                    <span class="text-base leading-none">${page.icon}</span>
+                    <span class="text-[10px] font-medium mt-1 truncate max-w-[54px]">${page.shortLabel}</span>
+                `;
+                navBtn.addEventListener('click', () => goToPage(index));
+                navBar.appendChild(navBtn);
+            });
+
+            updateUI();
+        }
+
+        /* =========================================================================
+           NAVEGACIÓN ENTRE PÁGINAS
+           ========================================================================= */
+        function goToPage(targetIndex) {
+            if (targetIndex < 0 || targetIndex >= PAGES.length || targetIndex === currentPage) return;
+            currentPage = targetIndex;
+            updateUI();
+            initParticlesForEffect(PAGES[currentPage].effect);
+        }
+
+        function updateUI() {
+            // Actualizar clases 3D de cada página
+            const cards = magazineContainer.querySelectorAll('.page-card');
+            cards.forEach((card, idx) => {
+                card.classList.remove('page-active', 'page-prev', 'page-next');
+                if (idx === currentPage) {
+                    card.classList.add('page-active');
+                } else if (idx < currentPage) {
+                    card.classList.add('page-prev');
+                } else {
+                    card.classList.add('page-next');
+                }
+            });
+
+            // Actualizar fondo ambiental
+            document.body.className = document.body.className.replace(/bg-theme-\d+/g, '');
+            document.body.classList.add(PAGES[currentPage].themeClass);
+
+            // Actualizar cabecera
+            pageBadge.textContent = `${currentPage + 1} / ${PAGES.length}`;
+            sectionLabel.textContent = PAGES[currentPage].title;
+
+            // Actualizar estado de botones Anterior/Siguiente
+            const isFirst = currentPage === 0;
+            const isLast = currentPage === PAGES.length - 1;
+            btnPrev.disabled = isFirst;
+            btnPrevMobile.disabled = isFirst;
+            btnNext.disabled = isLast;
+            btnNextMobile.disabled = isLast;
+
+            // Resaltar sección activa en barra inferior
+            const navBtns = navBar.querySelectorAll('button');
+            navBtns.forEach((btn, idx) => {
+                if (idx === currentPage) {
+                    btn.classList.add('bg-slate-800', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100/80');
+                } else {
+                    btn.classList.remove('bg-slate-800', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100/80');
+                }
+            });
+        }
+
+        // Eventos de botones y teclado
+        btnPrev.addEventListener('click', () => goToPage(currentPage - 1));
+        btnNext.addEventListener('click', () => goToPage(currentPage + 1));
+        btnPrevMobile.addEventListener('click', () => goToPage(currentPage - 1));
+        btnNextMobile.addEventListener('click', () => goToPage(currentPage + 1));
+
+        document.addEventListener('keydown', (e) => {
+            if (!zoomModal.classList.contains('hidden') || !uploadModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') {
+                    zoomModal.classList.add('hidden');
+                    uploadModal.classList.add('hidden');
+                }
+                return;
+            }
+            if (e.key === 'ArrowRight') goToPage(currentPage + 1);
+            if (e.key === 'ArrowLeft') goToPage(currentPage - 1);
+        });
+
+        // Gestos táctiles (Swipe izquierda / derecha)
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let wasSwipe = false;
+        magazineContainer.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+            wasSwipe = false;
+        }, { passive: true });
+
+        magazineContainer.addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].screenX - touchStartX;
+            const dy = e.changedTouches[0].screenY - touchStartY;
+            // Solo cambiar de página si el gesto es principalmente horizontal
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                wasSwipe = true;
+                if (dx < 0) goToPage(currentPage + 1);
+                else goToPage(currentPage - 1);
+                setTimeout(() => { wasSwipe = false; }, 250);
+            }
+        }, { passive: true });
+
+        /* =========================================================================
+           ZOOM / VISTA AMPLIADA
+           ========================================================================= */
+        function openZoomModal() {
+            const page = PAGES[currentPage];
+            zoomTitle.textContent = `${page.icon} ${page.title}`;
+            zoomContent.innerHTML = '';
+
+            const imgWrapper = document.getElementById(`img-wrapper-${currentPage}`);
+            if (imgWrapper && !imgWrapper.classList.contains('hidden')) {
+                const img = imgWrapper.querySelector('img').cloneNode(true);
+                img.className = 'w-full h-auto max-h-[80dvh] object-contain';
+                zoomContent.appendChild(img);
+            } else {
+                const fallback = document.getElementById(`fallback-wrapper-${currentPage}`).cloneNode(true);
+                fallback.classList.remove('hidden');
+                fallback.className = 'w-full min-h-[65dvh]';
+                zoomContent.appendChild(fallback);
+            }
+
+            zoomModal.classList.remove('hidden');
+            zoomModal.classList.add('flex');
+        }
+
+        btnZoom.addEventListener('click', openZoomModal);
+
+        btnCloseZoom.addEventListener('click', () => {
+            zoomModal.classList.add('hidden');
+            zoomModal.classList.remove('flex');
+        });
+
+        zoomModal.addEventListener('click', (e) => {
+            if (e.target === zoomModal) {
+                zoomModal.classList.add('hidden');
+                zoomModal.classList.remove('flex');
+            }
+        });
+
+        /* =========================================================================
+           HERRAMIENTA DE PRUEBA DE IMÁGENES EN VIVO
+           ========================================================================= */
+        if (MODO_PRUEBA_IMAGENES) {
+            btnUploadModal.classList.remove('hidden');
+            btnUploadModal.classList.add('flex');
+
+            function renderUploadList() {
+                uploadList.innerHTML = '';
+                PAGES.forEach((page, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70';
+                    const hasCustom = Boolean(customImages[idx]);
+
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-lg">${page.icon}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-800 truncate">${idx + 1}. ${page.title}</p>
+                                <p class="text-[10px] ${hasCustom ? 'text-emerald-600 font-medium' : 'text-slate-400'}">
+                                    ${hasCustom ? '✓ Imagen cargada' : `Esperando ${page.imgPath}`}
+                                </p>
+                            </div>
+                        </div>
+                        <label class="cursor-pointer shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-sm transition">
+                            Elegir imagen
+                            <input type="file" accept="image/*" class="hidden" data-page-index="${idx}">
+                        </label>
+                    `;
+
+                    const input = row.querySelector('input');
+                    input.addEventListener('change', (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        if (customImages[idx]) URL.revokeObjectURL(customImages[idx]);
+                        customImages[idx] = URL.createObjectURL(file);
+
+                        // Actualizar la imagen en la revista
+                        const imgEl = document.querySelector(`#img-wrapper-${idx} img`);
+                        if (imgEl) imgEl.src = customImages[idx];
+                        renderUploadList();
+                        showToast(`Lámina "${page.shortLabel}" cargada`);
+                    });
+
+                    uploadList.appendChild(row);
+                });
+            }
+
+            btnUploadModal.addEventListener('click', () => {
+                renderUploadList();
+                uploadModal.classList.remove('hidden');
+                uploadModal.classList.add('flex');
+            });
+
+            const closeUpload = () => {
+                uploadModal.classList.add('hidden');
+                uploadModal.classList.remove('flex');
+            };
+
+            document.getElementById('btnCloseUpload').addEventListener('click', closeUpload);
+            document.getElementById('btnDoneUpload').addEventListener('click', closeUpload);
+
+            document.getElementById('btnResetUploads').addEventListener('click', () => {
+                Object.keys(customImages).forEach((k) => {
+                    URL.revokeObjectURL(customImages[k]);
+                    delete customImages[k];
+                });
+                buildMagazine();
+                renderUploadList();
+                showToast('Vista de respaldo restaurada');
+            });
+        }
+
+        /* =========================================================================
+           MOTOR DE EFECTOS VISUALES POR ESTACIÓN (HTML5 CANVAS)
+           ========================================================================= */
+        const canvas = document.getElementById('effectsCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = 0;
+        let height = 0;
+        let particles = [];
+        let rainDrops = [];
+        let sunAngle = 0;
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticlesForEffect(PAGES[currentPage].effect);
+        });
+
+        btnToggleEffects.addEventListener('click', () => {
+            effectsEnabled = !effectsEnabled;
+            btnToggleEffects.style.opacity = effectsEnabled ? '1' : '0.45';
+            if (!effectsEnabled) {
+                ctx.clearRect(0, 0, width, height);
+                showToast('Efectos visuales pausados');
+            } else {
+                showToast('Efectos visuales activados');
+            }
+        });
+
+        function initParticlesForEffect(effectType) {
+            particles = [];
+            rainDrops = [];
+            const isMobile = width < 640;
+
+            if (effectType === 'magic') {
+                const count = isMobile ? 24 : 38;
+                const colors = ['#f472b6', '#38bdf8', '#fbbf24', '#fb923c', '#c084fc'];
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: Math.random() * 3 + 1.5,
+                        vx: (Math.random() - 0.5) * 0.35,
+                        vy: -Math.random() * 0.45 - 0.15,
+                        alpha: Math.random() * 0.55 + 0.2,
+                        pulse: Math.random() * Math.PI * 2,
+                        color: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+            } else if (effectType === 'story') {
+                const count = isMobile ? 28 : 44;
+                const colors = ['#f59e0b', '#fcd34d', '#c084fc', '#e9d5ff'];
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: Math.random() * 2.8 + 1,
+                        vx: (Math.random() - 0.5) * 0.25,
+                        vy: -Math.random() * 0.65 - 0.2,
+                        alpha: Math.random() * 0.6 + 0.2,
+                        pulse: Math.random() * Math.PI * 2,
+                        color: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+            } else if (effectType === 'spring') {
+                // Flores de 5 pétalos y pétalos de cerezo
+                const count = isMobile ? 26 : 42;
+                const colors = ['#fbcfe8', '#f9a8d4', '#f472b6', '#ffffff', '#fce7f3'];
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 6 + 5,
+                        isFlower: Math.random() > 0.48,
+                        vy: Math.random() * 1.1 + 0.55,
+                        vx: (Math.random() - 0.5) * 0.6,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.025 + 0.015,
+                        angle: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.03,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: Math.random() * 0.35 + 0.55
+                    });
+                }
+            } else if (effectType === 'summer') {
+                // Destellos bokeh dorados y partículas solares
+                const count = isMobile ? 20 : 32;
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: Math.random() * 14 + 5,
+                        vx: (Math.random() - 0.5) * 0.3,
+                        vy: (Math.random() - 0.5) * 0.3,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: Math.random() * 0.22 + 0.08,
+                        color: Math.random() > 0.35 ? '#fde047' : '#fb923c'
+                    });
+                }
+            } else if (effectType === 'autumn') {
+                // Hojas secas estilizadas
+                const count = isMobile ? 22 : 36;
+                const colors = ['#b91c1c', '#ea580c', '#d97706', '#ca8a04', '#dc2626'];
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 7 + 7,
+                        vy: Math.random() * 1.3 + 0.7,
+                        vx: Math.random() * 0.6 - 0.2,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.03 + 0.018,
+                        angle: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.045,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: Math.random() * 0.3 + 0.6
+                    });
+                }
+            } else if (effectType === 'winter') {
+                // Copos de nieve (suaves y cristalinos)
+                const snowCount = isMobile ? 28 : 48;
+                for (let i = 0; i < snowCount; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 4.5 + 2.5,
+                        crystalline: Math.random() > 0.5,
+                        vy: Math.random() * 1.0 + 0.45,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.02 + 0.01,
+                        angle: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.02,
+                        alpha: Math.random() * 0.4 + 0.45,
+                        color: Math.random() > 0.3 ? '#ffffff' : '#bae6fd'
+                    });
+                }
+                // Lluvia fina diagonal
+                const rainCount = isMobile ? 32 : 55;
+                for (let i = 0; i < rainCount; i++) {
+                    rainDrops.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        len: Math.random() * 14 + 10,
+                        vy: Math.random() * 6 + 7,
+                        vx: -1.8,
+                        alpha: Math.random() * 0.2 + 0.12
+                    });
+                }
+            }
+        }
+
+        // Dibujo de flor de 5 pétalos (Primavera)
+        function drawFlower(x, y, size, angle, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            for (let i = 0; i < 5; i++) {
+                ctx.rotate((Math.PI * 2) / 5);
+                ctx.beginPath();
+                ctx.ellipse(0, -size * 0.65, size * 0.38, size * 0.62, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Centro amarillo suave
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Dibujo de pétalo de cerezo
+        function drawPetal(x, y, size, angle, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.quadraticCurveTo(size * 0.8, 0, 0, size);
+            ctx.quadraticCurveTo(-size * 0.8, 0, 0, -size);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Dibujo de hoja seca estilizada (Otoño)
+        function drawAutumnLeaf(x, y, size, angle, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.bezierCurveTo(size * 0.9, -size * 0.4, size * 0.7, size * 0.6, 0, size);
+            ctx.bezierCurveTo(-size * 0.7, size * 0.6, -size * 0.9, -size * 0.4, 0, -size);
+            ctx.fill();
+            // Nervadura central sutil
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -size * 0.7);
+            ctx.lineTo(0, size * 1.15);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Dibujo de copo de nieve cristalino (Invierno)
+        function drawSnowflake(x, y, size, angle, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 6; i++) {
+                ctx.rotate(Math.PI / 3);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -size);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(size * 0.28, -size * 0.8);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(-size * 0.28, -size * 0.8);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // Sutil atmósfera azul helada en los bordes para Invierno
+        function drawWinterFrost() {
+            const frostGrad = ctx.createRadialGradient(
+                width * 0.5, height * 0.5, Math.min(width, height) * 0.28,
+                width * 0.5, height * 0.5, Math.max(width, height) * 0.78
+            );
+            frostGrad.addColorStop(0, 'rgba(224, 242, 254, 0)');
+            frostGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.14)');
+            frostGrad.addColorStop(1, 'rgba(125, 211, 252, 0.28)');
+            ctx.fillStyle = frostGrad;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        // Dibujo de brillo solar y rayos giratorios suaves (Verano)
+        function drawSummerSun() {
+            sunAngle += 0.004;
+            const sunX = width * 0.85;
+            const sunY = height * 0.12;
+            const maxRadius = Math.max(width, height) * 0.55;
+
+            ctx.save();
+
+            // Resplandor radial cálido principal
+            const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, maxRadius);
+            glow.addColorStop(0, 'rgba(255, 251, 235, 0.75)');
+            glow.addColorStop(0.2, 'rgba(254, 240, 138, 0.42)');
+            glow.addColorStop(0.55, 'rgba(251, 191, 36, 0.14)');
+            glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, width, height);
+
+            // Rayos de sol giratorios sutiles
+            ctx.translate(sunX, sunY);
+            ctx.rotate(sunAngle);
+            const rayCount = 12;
+            for (let i = 0; i < rayCount; i++) {
+                ctx.rotate((Math.PI * 2) / rayCount);
+                const rayGrad = ctx.createLinearGradient(0, 0, 0, maxRadius * 0.9);
+                rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+                rayGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = rayGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-maxRadius * 0.045, maxRadius * 0.9);
+                ctx.lineTo(maxRadius * 0.045, maxRadius * 0.9);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // Bucle principal de animación
+        function animateEffects() {
+            requestAnimationFrame(animateEffects);
+            if (!effectsEnabled) return;
+
+            ctx.clearRect(0, 0, width, height);
+            const effect = PAGES[currentPage].effect;
+
+            if (effect === 'magic' || effect === 'story') {
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.pulse += 0.03;
+                    if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; }
+                    if (p.x < -10) p.x = width + 10;
+                    if (p.x > width + 10) p.x = -10;
+
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.pulse));
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            } else if (effect === 'spring') {
+                for (const p of particles) {
+                    p.swayPhase += p.swaySpeed;
+                    p.x += p.vx + Math.sin(p.swayPhase) * 0.7;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    if (p.y > height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * width;
+                    }
+                    if (p.isFlower) {
+                        drawFlower(p.x, p.y, p.size, p.angle, p.color, p.alpha);
+                    } else {
+                        drawPetal(p.x, p.y, p.size * 0.85, p.angle, p.color, p.alpha);
+                    }
+                }
+            } else if (effect === 'summer') {
+                drawSummerSun();
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.phase += 0.02;
+                    if (p.x < -30) p.x = width + 30;
+                    if (p.x > width + 30) p.x = -30;
+                    if (p.y < -30) p.y = height + 30;
+                    if (p.y > height + 30) p.y = -30;
+
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            } else if (effect === 'autumn') {
+                for (const p of particles) {
+                    p.swayPhase += p.swaySpeed;
+                    p.x += p.vx + Math.sin(p.swayPhase) * 1.1;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    if (p.y > height + 25) {
+                        p.y = -25;
+                        p.x = Math.random() * width;
+                    }
+                    if (p.x > width + 25) p.x = -25;
+                    drawAutumnLeaf(p.x, p.y, p.size, p.angle, p.color, p.alpha);
+                }
+            } else if (effect === 'winter') {
+                // Ambiente azul helado sutil
+                drawWinterFrost();
+
+                // Lluvia fina diagonal
+                ctx.save();
+                ctx.strokeStyle = '#93c5fd';
+                ctx.lineWidth = 1;
+                for (const r of rainDrops) {
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    if (r.y > height + 20) {
+                        r.y = -20;
+                        r.x = Math.random() * (width + 80);
+                    }
+                    ctx.globalAlpha = r.alpha;
+                    ctx.beginPath();
+                    ctx.moveTo(r.x, r.y);
+                    ctx.lineTo(r.x + r.vx * 1.6, r.y + r.len);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Copos de nieve
+                for (const p of particles) {
+                    p.swayPhase += p.swaySpeed;
+                    p.x += Math.sin(p.swayPhase) * 0.65;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    if (p.y > height + 15) {
+                        p.y = -15;
+                        p.x = Math.random() * width;
+                    }
+                    if (p.crystalline) {
+                        drawSnowflake(p.x, p.y, p.size, p.angle, p.color, p.alpha);
+                    } else {
+                        ctx.save();
+                        ctx.globalAlpha = p.alpha;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
+        }
+
+        /* =========================================================================
+           INICIALIZACIÓN AL CARGAR LA VENTANA
+           ========================================================================= */
+        window.onload = function () {
+            preloadImages();
+            buildMagazine();
+            resizeCanvas();
+            initParticlesForEffect(PAGES[currentPage].effect);
+            animateEffects();
+        };
+    </script>
+</body>
+</html>
